@@ -1,0 +1,11 @@
+{
+  "name": "design-flaw-sentinel",
+  "version": "0.1.0",
+  "description": "Design-aware trust linter for AI-generated code",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "scan": "node scanner.js"
+  },
+  "license": "MIT"
+}

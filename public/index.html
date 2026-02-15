@@ -1,0 +1,79 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Design Flaw Sentinel</title>
+  <style>
+    body { font-family: Inter, Arial, sans-serif; margin: 24px; max-width: 1000px; }
+    .hero { padding: 16px; border: 1px solid #ddd; border-radius: 10px; background: #fafafa; }
+    input, button { font-size: 14px; padding: 8px; }
+    input { width: 75%; }
+    button { cursor: pointer; }
+    .card { border: 1px solid #ececec; border-radius: 8px; margin: 10px 0; padding: 10px; }
+    .critical { border-left: 4px solid #b00020; }
+    .high { border-left: 4px solid #d84315; }
+    .medium { border-left: 4px solid #f9a825; }
+    code { background: #f1f1f1; padding: 2px 4px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <div class="hero">
+    <h1>Design Flaw Sentinel</h1>
+    <p>Design-aware checks for AI-generated code. Finds security blindspots traditional SAST often misses: default admin privileges, weak auth middleware patterns, missing audit trails, and crypto misuse.</p>
+    <p><strong>Evidence signal:</strong> Endor Labs reported 15/20 AI completions had architectural design flaws and 6/20 were invisible to static analysis.</p>
+  </div>
+
+  <h3>Scan a local project path</h3>
+  <input id="path" value="/home/node/clawd/projects" />
+  <button id="scanBtn">Run Scan</button>
+  <p id="status"></p>
+
+  <div id="summary"></div>
+  <div id="results"></div>
+
+<script>
+const statusEl = document.getElementById('status');
+const summaryEl = document.getElementById('summary');
+const resultsEl = document.getElementById('results');
+
+document.getElementById('scanBtn').onclick = async () => {
+  const path = document.getElementById('path').value.trim();
+  statusEl.textContent = 'Scanning...';
+  summaryEl.innerHTML = '';
+  resultsEl.innerHTML = '';
+  try {
+    const res = await fetch('/api/scan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'scan failed');
+
+    const s = data.summary;
+    summaryEl.innerHTML = `<h3>Summary</h3>
+      <p>Scanned files: <b>${data.scannedFiles}</b> · Findings: <b>${s.total}</b></p>
+      <ul>
+        <li>Critical: ${s.bySeverity.critical || 0}</li>
+        <li>High: ${s.bySeverity.high || 0}</li>
+        <li>Medium: ${s.bySeverity.medium || 0}</li>
+      </ul>`;
+
+    for (const f of data.findings) {
+      const card = document.createElement('div');
+      card.className = `card ${f.severity}`;
+      card.innerHTML = `<b>${f.severity.toUpperCase()} · ${f.ruleId} · ${f.title}</b>
+        <div>${f.detail}</div>
+        <div><code>${f.file}:${f.line}</code></div>`;
+      resultsEl.appendChild(card);
+    }
+    if (!data.findings.length) resultsEl.innerHTML = '<p>No findings. Nice.</p>';
+    statusEl.textContent = 'Done.';
+  } catch (e) {
+    statusEl.textContent = `Error: ${e.message}`;
+  }
+};
+</script>
+</body>
+</html>
